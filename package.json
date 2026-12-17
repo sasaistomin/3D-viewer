@@ -1,0 +1,21 @@
+{
+  "name": "3d-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "bash build.sh",
+    "start": "npx serve site"
+  },
+  "dependencies": {
+    "three": "0.187.0",
+    "fflate": "0.8.4",
+    "libarchive.js": "2.0.2",
+    "occt-import-js": "0.0.23",
+    "assimpjs": "0.0.10",
+    "rhino3dm": "8.32.1",
+    "web-ifc": "0.0.81"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

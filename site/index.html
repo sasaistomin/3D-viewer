@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D просмотрщик</title>
+<meta name="claude:search" content="Просмотрщик 3D-моделей в браузере: перетащите GLB, FBX, OBJ, STL, STEP, BLEND и десятки других форматов или целый архив ZIP, RAR, 7z. Архив распаковывается сам, текстуры подключаются, модель можно вращать. Голубая сцена с игрушечным буксиром, справа панель вида, света и анимации. 3D model viewer, CAD viewer, STL viewer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#a9d3ea,#12303e);--ink:light-dark(#0d2230,#e9f4f9);--pane:light-dark(#fff,#0b1f29);--soft:light-dark(#e6f1f7,#1a3846);--mut:light-dark(#48606e,#a3bcc8);--hot:#ff5a1f;--hotink:#1d0a02}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 Onest,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 312px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:var(--soft);min-height:44px;padding:0 14px;border-radius:10px}
+button:hover{background:color-mix(in srgb,var(--soft),var(--ink) 10%)}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--pane)}.hot,.hot:hover{background:var(--hot);color:var(--hotink);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{grid-column:1/-1;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:10px 16px;background:var(--pane)}
+h1{font:500 19px/1.1 Unbounded,Onest,sans-serif;margin:0 auto 0 0}
+</style>
+<header><h1>3D просмотрщик</h1><button id="folder">Открыть папку</button><button id="open" class="hot">Открыть файл или архив</button>
+<input id="file" type="file" multiple hidden aria-label="Файлы моделей"><input id="dir" type="file" webkitdirectory hidden aria-label="Папка с моделью"></header>
+<style>
+main{position:relative;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#cap{position:absolute;left:16px;top:14px;right:16px;pointer-events:none;color:var(--on,var(--ink))}#name{font-weight:600;font-size:18px;overflow-wrap:anywhere}#info{margin:2px 0 0}
+#low{position:absolute;left:0;right:0;bottom:0;pointer-events:none}#low>*{pointer-events:auto}#views{display:flex;gap:6px;overflow-x:auto;padding:12px 16px 16px;width:fit-content;max-width:100%}#views button{flex:none}#views button{background:var(--pane)}#views button:hover{background:var(--soft)}#views button[aria-pressed=true]{background:var(--ink);color:var(--pane)}
+#note{margin:0 16px;width:fit-content;max-width:560px;background:var(--pane);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:start}#note p{margin:0;overflow-wrap:anywhere;align-self:center}#note button{flex:none}
+#busy,#drop,#ask{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+#busy p,#drop p{font-size:20px;font-weight:600;margin:14px 0 0}#busy i{width:44px;height:44px;border:5px solid var(--ink);border-right-color:transparent;border-radius:50%;animation:r 1s linear infinite}@keyframes r{to{rotate:1turn}}
+#drop{border:4px dashed var(--hot);background:color-mix(in srgb,var(--bg) 92%,transparent);pointer-events:none}
+#ask form{background:var(--pane);padding:20px;border-radius:14px;display:grid;gap:12px;text-align:left;width:min(340px,100%)}#ask input{font-size:16px;min-height:44px;border:2px solid var(--mut);border-radius:10px;background:none;padding:0 12px}#ask div{display:flex;gap:8px}#ask div button{flex:1}
+</style>
+<main id="stage"><canvas id="c" tabindex="0" aria-label="Сцена с 3D-моделью. Стрелки вращают, плюс и минус меняют масштаб."></canvas>
+<div id="cap"><div id="name">Открываю сцену</div><p id="info"></p></div>
+<div id="low"><div id="note" hidden role="status"><p></p><button id="noteX">Понятно</button></div>
+<div id="views"><button id="home">Сброс</button><button data-v="front">Спереди</button><button data-v="side">Сбоку</button><button data-v="top">Сверху</button><button id="spin" aria-pressed="false">Вращать</button><button id="full">Во весь экран</button></div></div>
+<div id="busy" hidden role="status"><i></i><p></p></div><div id="drop" hidden><p>Отпустите файл, папку или архив</p></div>
+<div id="ask" hidden><form><label for="pw">Архив закрыт паролем</label><input id="pw" type="password" autocomplete="off"><div><button type="button" id="pwX">Отмена</button><button class="hot">Открыть</button></div></form></div></main>
+<style>
+aside{background:var(--pane);overflow-y:auto;padding:4px 16px 24px}aside section{padding:16px 0;border-bottom:1px solid var(--soft)}aside section:last-child{border:0}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}aside p{margin:0 0 8px;color:var(--mut)}aside p:last-child{margin:0}
+#list{display:grid;gap:6px;max-height:264px;overflow-y:auto;padding:3px;margin:-3px}#list button{text-align:left;padding:8px 12px;overflow-wrap:anywhere}#list small{display:block;font-size:13px;opacity:.75;font-weight:400}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:44px;padding:0;border:2px solid var(--mut)}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--pane),0 0 0 6px var(--hot)}
+.row{display:grid;grid-template-columns:88px 1fr;align-items:center;gap:8px;min-height:44px}input[type=range]{width:100%;accent-color:var(--hot);height:44px;margin:0}
+select{width:100%;min-height:44px;background:var(--soft);border:0;border-radius:10px;padding:0 10px;font-size:16px}option{background:var(--pane)}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}dt{color:var(--mut);font-weight:400}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}details p{font-weight:400;font-size:14px}
+@media(max-width:860px){body{grid-template:auto minmax(0,1fr) minmax(0,38%)/minmax(0,1fr)}header{padding:8px 16px}h1{font-size:17px}}
+@media(max-width:520px){#folder{display:none}h1{width:100%}#open{width:100%}}
+</style>
+<aside aria-label="Настройки просмотра">
+<section id="sList"><h2>Модели</h2><div id="list"></div></section>
+<section id="sAnim" hidden><h2>Анимация</h2><select id="clip" aria-label="Анимация"></select><div class="row"><button id="play" aria-pressed="true">Пауза</button><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Момент анимации"></div><label class="row" for="speed">Скорость<input id="speed" type="range" min="0.1" max="2" step="0.1" value="1"></label></section>
+<section><h2>Вид</h2><div class="g2" id="modes"><button data-m="tex">Текстуры</button><button data-m="clay">Глина</button><button data-m="wire">Сетка</button><button data-m="norm">Нормали</button></div>
+<div class="g2" style="margin-top:6px"><button id="floor" aria-pressed="true">Пол и тень</button><button id="axis">Наклон 90°</button></div>
+<label class="row" for="light">Свет<input id="light" type="range" min="0.2" max="2.5" step="0.05" value="1"></label><label class="row" for="sun">Угол света<input id="sun" type="range" min="0" max="360" step="5" value="45"></label></section>
+<section><h2>Фон</h2><div class="sw" id="bgs"></div></section>
+<section><h2>О модели</h2><dl id="stats"></dl></section>
+<section><details id="fm"><summary>Какие форматы открываются</summary><p id="fmts"></p><p>Архивы: ZIP, RAR, 7z, TAR, GZ, BZ2, XZ, в том числе вложенные и с паролем.</p><p>Файлы 3ds Max, Maya, Cinema 4D, SketchUp, SolidWorks и AutoCAD DWG закрытые: их сначала нужно экспортировать. BLEND читается не из всех версий Blender, надёжнее GLB.</p></details><p>Файлы не отправляются на сервер: всё открывается прямо в браузере.</p></section>
+</aside>
+<script>addEventListener('error',e=>{if(e.target.id==='app')document.getElementById('name').textContent='Не загрузился просмотрщик. Обновите страницу.'},true)</script>
+<script id="app" src="app.js"></script>
+</body></html>
